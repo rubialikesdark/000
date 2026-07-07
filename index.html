@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>캐릭터 메이커 — 견본</title>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#EFF1F4; --panel:#FFFFFF; --line:#DDE1E8;
+    --accent:#5B5FC7; --accent-soft:#E9EAFB;
+    --ink:#23262B; --ink-dim:#7A8089; --mirror:#E7EAF3;
+    --display:'Gowun Batang', serif; --body:'IBM Plex Sans KR', sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--ink);font-family:var(--body);
+    min-height:100vh;padding:36px 20px 60px}
+  header{max-width:1020px;margin:0 auto 30px;text-align:center}
+  .eyebrow{font-size:12px;letter-spacing:.35em;color:var(--accent);
+    text-transform:uppercase;margin-bottom:10px;font-weight:700}
+  h1{font-family:var(--display);font-weight:700;font-size:clamp(26px,4vw,38px)}
+  .sub{margin-top:10px;color:var(--ink-dim);font-size:14px;line-height:1.7}
+
+  .stage{max-width:1020px;margin:0 auto;display:flex;gap:28px;align-items:flex-start;flex-wrap:wrap}
+  .mirror-wrap{flex:0 0 360px;margin:0 auto;text-align:center;position:sticky;top:20px}
+  .mirror{position:relative;width:340px;height:340px;margin:0 auto;
+    border-radius:12px;background:var(--mirror);border:1px solid var(--line);overflow:hidden}
+  .canvas{position:absolute;inset:0;transform-origin:50% 0;transition:transform .3s ease}
+  .canvas.face{transform:scale(2.4) translateY(-30px)}
+  .canvas img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+  .zoom-toggle{margin-top:14px;display:inline-flex;border:1px solid var(--line);
+    border-radius:999px;overflow:hidden}
+  .zoom-toggle button{border:none;background:transparent;cursor:pointer;
+    font-family:var(--body);font-size:13px;padding:7px 16px;color:var(--ink-dim)}
+  .zoom-toggle button.on{background:var(--accent);color:#fff;font-weight:700}
+  .quick-actions{margin-top:12px;display:flex;gap:10px;justify-content:center}
+
+  .controls{flex:1;min-width:320px;background:var(--panel);
+    border:1px solid var(--line);border-radius:16px;padding:22px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:18px}
+  .tab{font-size:13px;font-weight:500;padding:8px 14px;border-radius:999px;cursor:pointer;
+    background:transparent;color:var(--ink-dim);border:1px solid var(--line);
+    transition:.15s;font-family:var(--body)}
+  .tab:hover{color:var(--ink);border-color:var(--accent)}
+  .tab.on{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:700}
+
+  .pane{display:none;max-height:560px;overflow-y:auto;padding-right:4px}
+  .pane.on{display:block}
+  .section{margin-bottom:22px}
+  .section-label{font-family:var(--display);font-size:15px;margin-bottom:10px}
+  .section-note{font-size:12px;color:var(--ink-dim);margin:-4px 0 10px}
+
+  .opt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:10px}
+  .opt{aspect-ratio:1;border-radius:12px;cursor:pointer;background:var(--mirror);
+    border:2px solid var(--line);overflow:hidden;transition:.15s;position:relative;
+    display:flex;align-items:center;justify-content:center}
+  .opt img{width:100%;height:100%;object-fit:cover}
+  .opt .none-mark{font-size:12px;color:var(--ink-dim)}
+  .opt:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .opt.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .opt.dim{opacity:.4}
+  .opt .name{position:absolute;bottom:0;left:0;right:0;font-size:10px;
+    text-align:center;padding:3px 0;background:rgba(255,255,255,.85)}
+
+  .btn{font-family:var(--body);font-size:14px;font-weight:700;
+    padding:11px 20px;border-radius:10px;cursor:pointer;border:none;transition:.15s}
+  .btn-accent{background:var(--accent);color:#fff}
+  .btn-accent:hover{background:#4A4EB5}
+  .btn-ghost{background:transparent;color:var(--ink-dim);border:1px solid var(--line)}
+  .btn-ghost:hover{color:var(--ink);border-color:var(--accent)}
+
+  .finish-bar{max-width:1020px;margin:32px auto 0;text-align:center}
+  .finish-bar .btn{padding:14px 34px;font-size:16px}
+
+  .result{max-width:1020px;margin:24px auto 0;display:none;
+    background:var(--panel);border:1px solid var(--accent);border-radius:16px;padding:24px}
+  .result.show{display:block;animation:rise .35s ease}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .result h2{font-family:var(--display);font-size:18px;color:var(--accent);margin-bottom:12px}
+  .result .desc{background:var(--mirror);border:1px solid var(--line);border-radius:10px;
+    padding:16px;font-size:14px;line-height:1.9;white-space:pre-wrap}
+  .result .hint{margin-top:12px;font-size:13px;color:var(--ink-dim);line-height:1.7}
+  .result .row{margin-top:16px;display:flex;gap:10px;flex-wrap:wrap}
+
+  @media (max-width:780px){
+    .mirror-wrap{flex:1 1 100%;position:static}
+    .pane{max-height:none}
+  }
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">CHARACTER MAKER</div>
+  <h1>당신의 모습을 만들어 보세요</h1>
+  <p class="sub">채팅을 시작하기 전, 이야기 속 '나'의 모습을 정합니다.</p>
+</header>
+
+<div class="stage">
+  <div class="mirror-wrap">
+    <div class="mirror"><div class="canvas" id="canvas"></div></div>
+    <div class="zoom-toggle">
+      <button id="zoomFull" class="on" onclick="setZoom(false)">🧍 전신</button>
+      <button id="zoomFace" onclick="setZoom(true)">👤 얼굴</button>
+    </div>
+    <div class="quick-actions">
+      <button class="btn btn-ghost" onclick="randomize()">🎲 랜덤</button>
+      <button class="btn btn-ghost" onclick="resetAll()">초기화</button>
+    </div>
+  </div>
+  <div class="controls">
+    <div class="tabs" id="tabs"></div>
+    <div id="panes"></div>
+  </div>
+</div>
+
+<div class="finish-bar">
+  <button class="btn btn-accent" onclick="finish()">이 모습으로 시작하기</button>
+</div>
+
+<div class="result" id="result">
+  <h2>캐릭터가 완성되었습니다</h2>
+  <div class="desc" id="descText"></div>
+  <p class="hint">↑ 이 태그 문자열을 시스템 프롬프트의 <b>{{user_appearance}}</b> 자리에 넣으면
+    AI가 플레이어 외형을 묘사에 반영해요. 태그명은 코드의 TAGS에서 수정합니다.</p>
+  <div class="row">
+    <button class="btn btn-accent" onclick="savePNG()">🖼 PNG로 저장</button>
+    <button class="btn btn-ghost" onclick="copyDesc()">📋 태그 복사</button>
+  </div>
+</div>
+
+<script>
+/* ═══ 에셋 (견본: base64 내장 / 배포판: 'assets/…' 경로로 교체) ═══ */
+const ASSETS = {"11_top_01_black": "assets/top/11_top_01_black.webp", "11_top_01_white": "assets/top/11_top_01_white.webp", "20_hair_front_01": "assets/hair_front/20_hair_front_01.webp", "19_hairline_01": "assets/hairline/19_hairline_01.webp", "12_onepiece_01_blue": "assets/onepiece/12_onepiece_01_blue.webp", "12_onepiece_01_yellow": "assets/onepiece/12_onepiece_01_yellow.webp", "12_onepiece_01_pink": "assets/onepiece/12_onepiece_01_pink.webp", "21_hair_all_01": "assets/hair_all/21_hair_all_01.webp", "18_mouth_03": "assets/mouth/18_mouth_03.webp", "18_mouth_01": "assets/mouth/18_mouth_01.webp", "18_mouth_02": "assets/mouth/18_mouth_02.webp", "04_hair_back_02": "assets/hair_back/04_hair_back_02.webp", "04_hair_back_01": "assets/hair_back/04_hair_back_01.webp", "17_nose_01": "assets/nose/17_nose_01.webp", "05_body_skin2": "assets/body/05_body_skin2.webp", "05_body_skin1": "assets/body/05_body_skin1.webp", "09_shoes_01_white": "assets/shoes/09_shoes_01_white.webp", "09_shoes_01_black": "assets/shoes/09_shoes_01_black.webp", "01_bg_02_peach": "assets/bg/01_bg_02_peach.webp", "01_bg_01_sky": "assets/bg/01_bg_01_sky.webp", "13_pupil_01": "assets/pupil/13_pupil_01.webp", "07_blush_02": "assets/blush/07_blush_02.webp", "07_blush_01": "assets/blush/07_blush_01.webp", "16_brow_02": "assets/brow/16_brow_02.webp", "16_brow_03": "assets/brow/16_brow_03.webp", "16_brow_01": "assets/brow/16_brow_01.webp", "15_eyelash_01": "assets/eyelash/15_eyelash_01.webp", "02_tail_01": "assets/tail/02_tail_01.webp", "08_warmer_01": "assets/warmer/08_warmer_01.webp", "03_ear_01": "assets/ear/03_ear_01.webp", "06_skin_feat_01": "assets/skin_feat/06_skin_feat_01.webp", "06_skin_feat_02": "assets/skin_feat/06_skin_feat_02.webp", "10_bottom_02": "assets/bottom/10_bottom_02.webp", "10_bottom_01": "assets/bottom/10_bottom_01.webp", "14_eye_line_01": "assets/eye_line/14_eye_line_01.webp", "14_eye_line_02": "assets/eye_line/14_eye_line_02.webp", "22_deco_01": "assets/deco/22_deco_01.webp"};
+const THUMBS = {"01_bg_01_sky": "thumbs/01_bg_01_sky.webp", "01_bg_02_peach": "thumbs/01_bg_02_peach.webp", "02_tail_01": "thumbs/02_tail_01.webp", "03_ear_01": "thumbs/03_ear_01.webp", "04_hair_back_01": "thumbs/04_hair_back_01.webp", "04_hair_back_02": "thumbs/04_hair_back_02.webp", "05_body_skin1": "thumbs/05_body_skin1.webp", "05_body_skin2": "thumbs/05_body_skin2.webp", "06_skin_feat_01": "thumbs/06_skin_feat_01.webp", "06_skin_feat_02": "thumbs/06_skin_feat_02.webp", "07_blush_01": "thumbs/07_blush_01.webp", "07_blush_02": "thumbs/07_blush_02.webp", "08_warmer_01": "thumbs/08_warmer_01.webp", "09_shoes_01_white": "thumbs/09_shoes_01_white.webp", "09_shoes_01_black": "thumbs/09_shoes_01_black.webp", "10_bottom_01": "thumbs/10_bottom_01.webp", "10_bottom_02": "thumbs/10_bottom_02.webp", "11_top_01_white": "thumbs/11_top_01_white.webp", "11_top_01_black": "thumbs/11_top_01_black.webp", "12_onepiece_01_blue": "thumbs/12_onepiece_01_blue.webp", "12_onepiece_01_pink": "thumbs/12_onepiece_01_pink.webp", "12_onepiece_01_yellow": "thumbs/12_onepiece_01_yellow.webp", "13_pupil_01": "thumbs/13_pupil_01.webp", "14_eye_line_01": "thumbs/14_eye_line_01.webp", "14_eye_line_02": "thumbs/14_eye_line_02.webp", "15_eyelash_01": "thumbs/15_eyelash_01.webp", "16_brow_01": "thumbs/16_brow_01.webp", "16_brow_02": "thumbs/16_brow_02.webp", "16_brow_03": "thumbs/16_brow_03.webp", "17_nose_01": "thumbs/17_nose_01.webp", "18_mouth_01": "thumbs/18_mouth_01.webp", "18_mouth_02": "thumbs/18_mouth_02.webp", "18_mouth_03": "thumbs/18_mouth_03.webp", "19_hairline_01": "thumbs/19_hairline_01.webp", "20_hair_front_01": "thumbs/20_hair_front_01.webp", "21_hair_all_01": "thumbs/21_hair_all_01.webp", "22_deco_01": "thumbs/22_deco_01.webp"};
+
+/* ═══ 레이어 겹침 순서 (아래→위) ═══ */
+const LAYER_ORDER = ['bg','tail','ear','hairBack','body','skinFeat','blush',
+  'warmer','shoes','bottom','top','onepiece','pupil','eyeLine','eyelash',
+  'brow','nose','mouth','hairline','hairFront','hairAll','deco'];
+
+/* ═══ 파츠 정의 ═══ */
+const PARTS = {
+  bg:      {label:'배경색', items:[{n:'투명',f:null},{n:'하늘',f:'01_bg_01_sky'},{n:'피치',f:'01_bg_02_peach'}]},
+  tail:    {label:'꼬리', items:[{n:'없음',f:null},{n:'꼬리',f:'02_tail_01'}]},
+  ear:     {label:'동물귀', items:[{n:'없음',f:null},{n:'동물귀',f:'03_ear_01'}],
+            note:'지금은 머리 뒤로 숨는 임시 배치예요.'},
+  hairBack:{label:'뒷머리', items:[{n:'단발',f:'04_hair_back_01'},{n:'만두',f:'04_hair_back_02'}]},
+  body:    {label:'피부색', items:[{n:'밝은 피부',f:'05_body_skin1'},{n:'짙은 피부',f:'05_body_skin2'}]},
+  skinFeat:{label:'피부특징', items:[{n:'없음',f:null},{n:'점',f:'06_skin_feat_01'},{n:'특징 2',f:'06_skin_feat_02'}]},
+  blush:   {label:'볼터치', items:[{n:'없음',f:null},{n:'볼터치 1',f:'07_blush_01'},{n:'볼터치 2',f:'07_blush_02'}]},
+  bottom:  {label:'하의', items:[{n:'바지',f:'10_bottom_01'},{n:'치마',f:'10_bottom_02'}]},
+  top:     {label:'상의', items:[{n:'티셔츠 흰색',f:'11_top_01_white'},{n:'티셔츠 검정',f:'11_top_01_black'}]},
+  onepiece:{label:'한벌옷', items:[{n:'없음',f:null},{n:'저지메이드 파랑',f:'12_onepiece_01_blue'},
+            {n:'저지메이드 분홍',f:'12_onepiece_01_pink'},{n:'저지메이드 노랑',f:'12_onepiece_01_yellow'}],
+            note:'한벌옷을 고르면 상의·하의·신발 대신 입어요.'},
+  warmer:  {label:'팔워머', items:[{n:'없음',f:null},{n:'팔워머',f:'08_warmer_01'}]},
+  shoes:   {label:'신발', items:[{n:'흰색',f:'09_shoes_01_white'},{n:'검정',f:'09_shoes_01_black'}]},
+  eyeLine: {label:'눈매', items:[{n:'눈매 1',f:'14_eye_line_01'},{n:'눈매 2',f:'14_eye_line_02'}]},
+  eyelash: {label:'속눈썹', items:[{n:'없음',f:null},{n:'속눈썹',f:'15_eyelash_01'}]},
+  brow:    {label:'눈썹', items:[{n:'눈썹 1',f:'16_brow_01'},{n:'눈썹 2',f:'16_brow_02'},{n:'눈썹 3',f:'16_brow_03'}]},
+  nose:    {label:'코', items:[{n:'없음',f:null},{n:'코',f:'17_nose_01'}]},
+  mouth:   {label:'입', items:[{n:'입 1',f:'18_mouth_01'},{n:'입 2',f:'18_mouth_02'},{n:'입 3',f:'18_mouth_03'}]},
+  hairline:{label:'헤어라인', items:[{n:'없음',f:null},{n:'헤어라인',f:'19_hairline_01'}]},
+  hairFront:{label:'앞머리', items:[{n:'기본',f:'20_hair_front_01'}]},
+  hairAll: {label:'일체형 헤어', items:[{n:'없음',f:null},{n:'일체형 숏',f:'21_hair_all_01'}],
+            note:'고르면 앞머리·뒷머리·헤어라인 대신 적용돼요.'},
+  deco:    {label:'꾸밈', items:[{n:'없음',f:null},{n:'화남 마크',f:'22_deco_01'}]},
+};
+const PUPIL = '13_pupil_01';   /* 눈동자: 현재 1종이라 항상 표시 */
+
+const TABS = [
+  {label:'이목구비', keys:['eyeLine','eyelash','brow','nose','mouth']},
+  {label:'피부',     keys:['body','skinFeat','blush']},
+  {label:'헤어',     keys:['hairFront','hairBack','hairline','hairAll']},
+  {label:'의상',     keys:['onepiece','top','bottom','shoes','warmer']},
+  {label:'꾸밈',     keys:['deco','ear','tail']},
+  {label:'배경',     keys:['bg']},
+];
+
+/* ★ 태그 매핑 — 에셋 확정 후 여기만 수정. ''는 출력 생략 */
+const TAGS = {
+  body:['밝은피부','짙은피부'],
+  eyeLine:['눈매1','눈매2'],
+  hairBack:['단발','만두머리'],
+  hairAll:['','일체형숏컷'],
+  top:['흰티셔츠','검정티셔츠'],
+  bottom:['바지','치마'],
+  shoes:['흰신발','검정신발'],
+  onepiece:['','저지메이드파랑','저지메이드분홍','저지메이드노랑'],
+  warmer:['','팔워머'],
+};
+
+/* ═══ 상태 ═══ */
+const DEFAULTS = {bg:0,tail:0,ear:0,hairBack:0,body:0,skinFeat:0,blush:1,
+  bottom:0,top:0,onepiece:0,warmer:0,shoes:0,eyeLine:0,eyelash:1,brow:0,
+  nose:1,mouth:0,hairline:1,hairFront:0,hairAll:0,deco:0};
+const state = {...DEFAULTS};
+const $ = id => document.getElementById(id);
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+/* 캔버스 레이어 img 생성 */
+LAYER_ORDER.forEach(k=>{
+  const img = document.createElement('img');
+  img.id = 'L-'+k;
+  $('canvas').appendChild(img);
+});
+
+function currentFile(key){
+  if(key==='pupil') return PUPIL;
+  const op = state.onepiece>0, ha = state.hairAll>0;
+  if(op && ['top','bottom','shoes'].includes(key)) return null;
+  if(ha && ['hairFront','hairBack','hairline'].includes(key)) return null;
+  return PARTS[key].items[state[key]].f;
+}
+
+function render(){
+  LAYER_ORDER.forEach(k=>{
+    const f = currentFile(k);
+    $('L-'+k).src = f ? ASSETS[f] : BLANK;
+  });
+  const op = state.onepiece>0, ha = state.hairAll>0;
+  document.querySelectorAll('.opt').forEach(el=>{
+    const k = el.dataset.key;
+    el.classList.toggle('on', state[k] === Number(el.dataset.idx));
+    el.classList.toggle('dim',
+      (op && ['top','bottom','shoes'].includes(k)) ||
+      (ha && ['hairFront','hairBack','hairline'].includes(k)));
+  });
+}
+
+/* ═══ UI ═══ */
+function buildUI(){
+  TABS.forEach((t,ti)=>{
+    const b = document.createElement('button');
+    b.className = 'tab'+(ti===0?' on':'');
+    b.textContent = t.label;
+    b.onclick = ()=>{
+      document.querySelectorAll('.tab').forEach((x,i)=>x.classList.toggle('on',i===ti));
+      document.querySelectorAll('.pane').forEach((x,i)=>x.classList.toggle('on',i===ti));
+    };
+    $('tabs').appendChild(b);
+
+    const pane = document.createElement('div');
+    pane.className = 'pane'+(ti===0?' on':'');
+    t.keys.forEach(key=>{
+      const sec = PARTS[key];
+      const wrap = document.createElement('div');
+      wrap.className = 'section';
+      wrap.innerHTML = `<div class="section-label">${sec.label}</div>`+
+        (sec.note ? `<div class="section-note">${sec.note}</div>` : '');
+      const grid = document.createElement('div');
+      grid.className = 'opt-grid';
+      sec.items.forEach((it,i)=>{
+        const o = document.createElement('div');
+        o.className = 'opt'; o.dataset.key = key; o.dataset.idx = i;
+        o.innerHTML = (it.f
+          ? `<img src="${THUMBS[it.f]}" alt="">`
+          : `<span class="none-mark">없음</span>`) +
+          `<div class="name">${it.n}</div>`;
+        o.onclick = ()=>{
+          state[key] = i;
+          if(['top','bottom','shoes'].includes(key)) state.onepiece = 0;
+          if(['hairFront','hairBack','hairline'].includes(key)) state.hairAll = 0;
+          render();
+        };
+        grid.appendChild(o);
+      });
+      wrap.appendChild(grid);
+      pane.appendChild(wrap);
+    });
+    $('panes').appendChild(pane);
+  });
+}
+
+/* ═══ 줌 / 랜덤 / 초기화 ═══ */
+function setZoom(face){
+  $('canvas').classList.toggle('face', face);
+  $('zoomFace').classList.toggle('on', face);
+  $('zoomFull').classList.toggle('on', !face);
+}
+function randomize(){
+  Object.keys(PARTS).forEach(k=>{
+    state[k] = Math.floor(Math.random()*PARTS[k].items.length);
+  });
+  render();
+}
+function resetAll(){
+  Object.assign(state, DEFAULTS);
+  render();
+  $('result').classList.remove('show');
+}
+
+/* ═══ 완성 → #태그 (피부/눈/머리/의상) ═══ */
+function finish(){
+  const t = (key,i) => (TAGS[key] && TAGS[key][i]) ? '#'+TAGS[key][i] : '';
+  const hair = state.hairAll>0 ? [t('hairAll',state.hairAll)] : [t('hairBack',state.hairBack)];
+  const outfit = state.onepiece>0
+    ? [t('onepiece',state.onepiece), t('warmer',state.warmer)]
+    : [t('top',state.top), t('bottom',state.bottom), t('shoes',state.shoes), t('warmer',state.warmer)];
+  const tags = [t('body',state.body), t('eyeLine',state.eyeLine), ...hair, ...outfit]
+    .filter(Boolean).join(' ');
+  $('descText').textContent = tags;
+  const r = $('result');
+  r.classList.add('show');
+  r.scrollIntoView({behavior:'smooth', block:'center'});
+}
+function copyDesc(){
+  navigator.clipboard.writeText($('descText').textContent)
+    .then(()=>alert('태그가 복사되었습니다.'));
+}
+
+/* ═══ PNG 저장 (1024 합성) ═══ */
+async function savePNG(){
+  const cv = document.createElement('canvas');
+  cv.width = 1024; cv.height = 1024;
+  const ctx = cv.getContext('2d');
+  for(const k of LAYER_ORDER){
+    const f = currentFile(k);
+    if(!f) continue;
+    await new Promise(res=>{
+      const im = new Image();
+      im.onload = ()=>{ ctx.drawImage(im,0,0,1024,1024); res(); };
+      im.onerror = res;
+      im.src = ASSETS[f];
+    });
+  }
+  const a = document.createElement('a');
+  a.download = 'my-character.png';
+  a.href = cv.toDataURL('image/png');
+  a.click();
+}
+
+buildUI();
+render();
+</script>
+</body>
+</html>
